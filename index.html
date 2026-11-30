@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cell Training">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="12-week no-equipment lean gains programme. Works offline.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <title>Cell Training: Lean Gains</title>
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bat-black:   #0a0a0a;
+      --bat-dark:    #111111;
+      --bat-card:    #181818;
+      --bat-border:  #2a2a2a;
+      --bat-gold:    #f5c518;
+      --bat-gold2:   #e6b800;
+      --bat-text:    #e8e8e8;
+      --bat-muted:   #888;
+      --bat-red:     #e63946;
+      --bat-teal:    #2ec4b6;
+      --bat-purple:  #8338ec;
+      --bat-orange:  #ff6b35;
+      --safe-top:    env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+      --safe-left:   env(safe-area-inset-left, 0px);
+      --safe-right:  env(safe-area-inset-right, 0px);
+    }
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bat-black);
+      color: var(--bat-text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* ===== APP SHELL ===== */
+    #app {
+      display: flex; flex-direction: column;
+      height: 100dvh;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* ===== HEADER ===== */
+    #header {
+      background: var(--bat-dark);
+      border-bottom: 1px solid var(--bat-border);
+      padding: 14px 20px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .header-title { display: flex; flex-direction: column; }
+    .header-bat { font-size: 11px; font-weight: 700; letter-spacing: 2.5px; color: var(--bat-gold); text-transform: uppercase; }
+    .header-main { font-size: 18px; font-weight: 800; color: var(--bat-text); letter-spacing: -0.3px; }
+    .header-week-pill {
+      background: var(--bat-gold); color: var(--bat-black);
+      font-size: 11px; font-weight: 800; letter-spacing: 1px;
+      padding: 5px 12px; border-radius: 20px; cursor: pointer;
+      border: none; text-transform: uppercase;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== NAV TABS ===== */
+    #nav {
+      background: var(--bat-dark);
+      border-bottom: 1px solid var(--bat-border);
+      display: flex; overflow-x: auto; gap: 0;
+      flex-shrink: 0;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    #nav::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      flex: 0 0 auto;
+      padding: 10px 16px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+      color: var(--bat-muted); background: transparent;
+      border: none; border-bottom: 3px solid transparent;
+      cursor: pointer; white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .nav-tab.active { color: var(--bat-gold); border-bottom-color: var(--bat-gold); }
+    .nav-tab .tab-day { display: block; font-size: 10px; color: var(--bat-muted); font-weight: 600; }
+    .nav-tab.active .tab-day { color: var(--bat-gold); opacity: 0.7; }
+
+    /* ===== MAIN SCROLL AREA ===== */
+    #main {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+    .page { display: none; padding: 16px; padding-bottom: 32px; }
+    .page.active { display: block; }
+
+    /* ===== HERO CARD ===== */
+    .hero-card {
+      border-radius: 16px; padding: 18px 20px; margin-bottom: 16px;
+      position: relative; overflow: hidden;
+    }
+    .hero-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 60%);
+    }
+    .hero-day { font-size: 11px; font-weight: 800; letter-spacing: 3px; opacity: 0.75; text-transform: uppercase; }
+    .hero-focus { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; margin: 4px 0 8px; color: #fff; }
+    .hero-priority {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,0,0,0.35); border-radius: 8px;
+      padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    }
+    .hero-instructions {
+      margin-top: 12px; font-size: 13px; line-height: 1.6; opacity: 0.85;
+      background: rgba(0,0,0,0.25); border-radius: 10px; padding: 12px 14px;
+    }
+
+    /* ===== WARM-UP ===== */
+    .section-label {
+      font-size: 10px; font-weight: 800; letter-spacing: 2.5px;
+      color: var(--bat-muted); text-transform: uppercase;
+      margin: 20px 0 10px;
+    }
+    .warmup-list { display: flex; flex-direction: column; gap: 6px; }
+    .warmup-item {
+      background: var(--bat-card); border: 1px solid var(--bat-border);
+      border-radius: 10px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .warmup-name { font-size: 13px; font-weight: 600; }
+    .warmup-detail { font-size: 12px; color: var(--bat-gold); font-weight: 700; }
+
+    /* ===== BLOCK ===== */
+    .block-header {
+      background: linear-gradient(90deg, rgba(245,197,24,0.12), transparent);
+      border-left: 3px solid var(--bat-gold); border-radius: 0 8px 8px 0;
+      padding: 8px 14px; margin: 20px 0 10px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.5px; color: var(--bat-gold);
+      text-transform: uppercase;
+    }
+
+    /* ===== EXERCISE CARD ===== */
+    .exercise-card {
+      background: var(--bat-card);
+      border: 1px solid var(--bat-border);
+      border-radius: 14px; margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .exercise-card.has-media { border-color: var(--bat-gold); }
+    .exercise-header {
+      padding: 14px 14px 10px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .exercise-name { font-size: 14px; font-weight: 800; color: #fff; flex: 1; padding-right: 8px; line-height: 1.35; }
+    .exercise-expand { color: var(--bat-muted); font-size: 18px; flex-shrink: 0; transition: transform 0.25s; }
+    .exercise-card.open .exercise-expand { transform: rotate(180deg); }
+
+    .exercise-meta {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 0 14px 12px;
+    }
+    .meta-pill {
+      background: rgba(255,255,255,0.07); border-radius: 20px;
+      padding: 4px 10px; font-size: 11px; font-weight: 700; color: var(--bat-text);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .meta-pill span { opacity: 0.55; font-size: 10px; }
+
+    .exercise-body { display: none; padding: 0 14px 14px; border-top: 1px solid var(--bat-border); }
+    .exercise-card.open .exercise-body { display: block; }
+
+    .cue-box {
+      background: rgba(245,197,24,0.08); border-left: 3px solid var(--bat-gold);
+      border-radius: 0 8px 8px 0; padding: 10px 12px; margin: 12px 0 8px;
+      font-size: 12px; line-height: 1.55; color: var(--bat-text); opacity: 0.9;
+    }
+    .cue-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--bat-gold); margin-bottom: 4px; }
+    .extra-tag {
+      display: inline-block; margin-top: 6px; margin-right: 6px;
+      background: rgba(46,196,182,0.12); color: var(--bat-teal);
+      border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600;
+    }
+
+    /* ===== MEDIA SECTION ===== */
+    .media-section { margin-top: 12px; }
+    .media-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--bat-muted); margin-bottom: 8px; text-transform: uppercase; }
+    .media-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .media-thumb {
+      width: 80px; height: 80px; border-radius: 10px; object-fit: cover;
+      border: 2px solid var(--bat-border); cursor: pointer; position: relative;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .media-thumb-wrap {
+      position: relative; width: 80px; height: 80px; flex-shrink: 0;
+    }
+    .media-thumb-wrap img, .media-thumb-wrap video {
+      width: 80px; height: 80px; border-radius: 10px; object-fit: cover;
+      border: 2px solid var(--bat-border); cursor: pointer; display: block;
+    }
+    .media-del-btn {
+      position: absolute; top: -6px; right: -6px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--bat-red); color: #fff; font-size: 13px; font-weight: 900;
+      border: 2px solid var(--bat-black); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent; z-index: 2;
+    }
+    .video-icon-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      pointer-events: none; border-radius: 10px;
+      background: rgba(0,0,0,0.3);
+    }
+    .video-icon-overlay svg { width: 28px; height: 28px; fill: rgba(255,255,255,0.85); }
+
+    .media-add-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(245,197,24,0.08); border: 2px dashed rgba(245,197,24,0.3);
+      border-radius: 12px; padding: 11px 18px; cursor: pointer;
+      color: var(--bat-gold); font-size: 13px; font-weight: 700;
+      width: 100%; -webkit-tap-highlight-color: transparent;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .media-add-btn:active { background: rgba(245,197,24,0.16); border-color: var(--bat-gold); }
+    .media-file-input { display: none; }
+
+    /* ===== LIGHTBOX ===== */
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 999;
+      background: rgba(0,0,0,0.95);
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img, #lightbox video {
+      max-width: 100%; max-height: 80dvh;
+      border-radius: 14px; object-fit: contain;
+    }
+    #lightbox-close {
+      position: absolute; top: calc(var(--safe-top) + 16px); right: 20px;
+      background: rgba(255,255,255,0.15); border: none; color: #fff;
+      font-size: 22px; font-weight: 900; width: 40px; height: 40px;
+      border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== RECOVERY ===== */
+    .recovery-list { display: flex; flex-direction: column; gap: 6px; }
+    .recovery-item {
+      background: rgba(46,196,182,0.07); border: 1px solid rgba(46,196,182,0.2);
+      border-radius: 10px; padding: 10px 14px;
+      font-size: 13px; color: var(--bat-teal); font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ===== OVERVIEW PAGE ===== */
+    .overview-card {
+      background: var(--bat-card); border: 1px solid var(--bat-border);
+      border-radius: 14px; overflow: hidden; margin-bottom: 12px;
+    }
+    .overview-card-header {
+      background: rgba(245,197,24,0.08); border-bottom: 1px solid var(--bat-border);
+      padding: 12px 16px; font-size: 12px; font-weight: 800;
+      letter-spacing: 1.5px; color: var(--bat-gold); text-transform: uppercase;
+    }
+    .overview-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 16px; border-bottom: 1px solid var(--bat-border);
+    }
+    .overview-row:last-child { border-bottom: none; }
+    .overview-key { font-size: 12px; font-weight: 700; color: var(--bat-muted); min-width: 130px; flex-shrink: 0; }
+    .overview-val { font-size: 13px; font-weight: 600; color: var(--bat-text); line-height: 1.45; }
+
+    .prog-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .prog-table th { padding: 10px 12px; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--bat-muted); text-transform: uppercase; text-align: left; border-bottom: 1px solid var(--bat-border); }
+    .prog-table td { padding: 10px 12px; border-bottom: 1px solid var(--bat-border); color: var(--bat-text); vertical-align: top; line-height: 1.4; }
+    .prog-table tr:last-child td { border-bottom: none; }
+    .prog-table td:first-child { font-weight: 700; color: var(--bat-gold); }
+
+    .nutrition-icon { font-size: 18px; }
+    .nutrition-concern { font-size: 13px; font-weight: 800; color: var(--bat-text); margin-bottom: 3px; }
+    .nutrition-sol { font-size: 12px; color: var(--bat-muted); line-height: 1.45; }
+
+    /* ===== MORNING AB PAGE ===== */
+    .morning-banner {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border: 1px solid rgba(131,56,236,0.4);
+      border-radius: 16px; padding: 20px; margin-bottom: 16px;
+      text-align: center;
+    }
+    .morning-banner .bat-icon { font-size: 42px; margin-bottom: 8px; }
+    .morning-banner h2 { font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 6px; }
+    .morning-banner p { font-size: 13px; color: var(--bat-muted); line-height: 1.55; }
+
+    /* ===== WEEK TOGGLE MODAL ===== */
+    #week-modal {
+      display: none; position: fixed; inset: 0; z-index: 998;
+      background: rgba(0,0,0,0.7); align-items: flex-end; justify-content: center;
+    }
+    #week-modal.open { display: flex; }
+    .week-modal-inner {
+      background: var(--bat-dark); border-radius: 20px 20px 0 0;
+      padding: 20px 20px calc(var(--safe-bottom) + 20px);
+      width: 100%; max-width: 480px;
+      border-top: 1px solid var(--bat-border);
+    }
+    .week-modal-title { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--bat-muted); text-align: center; margin-bottom: 16px; text-transform: uppercase; }
+    .week-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; border-radius: 14px; border: 2px solid var(--bat-border);
+      background: var(--bat-card); margin-bottom: 10px; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .week-btn.selected { border-color: var(--bat-gold); background: rgba(245,197,24,0.08); }
+    .week-btn-label { font-size: 16px; font-weight: 800; color: var(--bat-text); }
+    .week-btn-desc { font-size: 12px; color: var(--bat-muted); margin-top: 2px; }
+    .week-check { color: var(--bat-gold); font-size: 22px; }
+    .week-modal-cancel {
+      width: 100%; padding: 14px; border-radius: 14px;
+      background: transparent; border: 1px solid var(--bat-border);
+      color: var(--bat-muted); font-size: 15px; font-weight: 700;
+      cursor: pointer; margin-top: 4px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    #main::-webkit-scrollbar { display: none; }
+    #main { scrollbar-width: none; }
+
+    /* ===== UTILITIES ===== */
+    .bat-divider { height: 1px; background: var(--bat-border); margin: 20px 0; }
+    .text-gold { color: var(--bat-gold); }
+    .fw-800 { font-weight: 800; }
+
+    /* ===== INSTALL BANNER ===== */
+    #install-banner {
+      display: none; background: var(--bat-gold); color: var(--bat-black);
+      padding: 10px 16px; text-align: center; font-size: 12px; font-weight: 700;
+      flex-shrink: 0; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+  
+    .set-grid { margin: 12px 0 4px; }
+    .set-row { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .set-num { font-size: 12px; font-weight: 800; color: var(--bat-gold); }
+    .set-input { width: 100%; background: #0f0f0f; color: var(--bat-text); border: 1px solid var(--bat-border); border-radius: 8px; padding: 9px 10px; font-size: 16px; -webkit-appearance: none; }
+    .set-input:focus { outline: none; border-color: var(--bat-gold); }
+    .set-head { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 8px; font-size: 10px; letter-spacing: 1.2px; color: var(--bat-muted); font-weight: 800; text-transform: uppercase; }
+    .tag-fail { display: inline-block; background: rgba(230,57,70,0.15); color: var(--bat-red); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; margin-top: 6px; margin-right: 6px; }
+    .tag-pri { display: inline-block; background: rgba(245,197,24,0.15); color: var(--bat-gold); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; margin-top: 6px; margin-right: 6px; }
+    .warn-box { background: rgba(230,57,70,0.08); border: 1px solid rgba(230,57,70,0.35); border-radius: 12px; padding: 14px; font-size: 12px; line-height: 1.55; margin-bottom: 14px; }
+    .btn { display: block; width: 100%; padding: 13px; border-radius: 12px; border: 1px solid var(--bat-border); background: var(--bat-card); color: var(--bat-text); font-size: 13px; font-weight: 700; margin-bottom: 8px; cursor: pointer; }
+    .btn.danger { color: var(--bat-red); }
+    #week-list { max-height: 55dvh; overflow-y: auto; }
+    #offline-badge { display: none; background: #1d3b2f; color: #7be0b5; text-align: center; font-size: 11px; font-weight: 700; padding: 5px; flex-shrink: 0; }
+
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="offline-badge">Offline mode: everything still works</div>
+  <div id="header">
+    <div class="header-title">
+      <span class="header-bat">🦇 Cell Training</span>
+      <span class="header-main">Lean Gains</span>
+    </div>
+    <button class="header-week-pill" id="week-toggle-btn">Week 1</button>
+  </div>
+  <nav id="nav"></nav>
+  <div id="main"></div>
+</div>
+<div id="lightbox"><button id="lightbox-close">✕</button><div id="lightbox-content"></div></div>
+<div id="week-modal">
+  <div class="week-modal-inner">
+    <div class="week-modal-title">Select Training Week</div>
+    <div id="week-list"></div>
+    <button class="week-modal-cancel" id="week-modal-cancel">Cancel</button>
+  </div>
+</div>
+<script src="data.js"></script>
+<script>
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert('Storage is full. Delete some attached media.'); return false; } }
+};
+let currentWeek = parseInt(localStorage.getItem('cell-week') || '1');
+if (!(currentWeek >= 1 && currentWeek <= PROGRAMME.weeks.length)) currentWeek = 1;
+let mediaStore = LS.get('cell-media', {});
+let setLog = LS.get('cell-log', {});
+const openCards = new Set();
+
+function weekCfg(w) { return PROGRAMME.weeks[w - 1]; }
+function setsFor(ex, w) {
+  const c = weekCfg(w);
+  let n = ex.sets;
+  if (c.mult < 1) n = Math.max(2, Math.floor(ex.sets * c.mult + 0.5));
+  if (c.extra && ex.priority) n += c.extra;
+  return n;
+}
+function logKey(w, day, bi, ei, si) { return [w, day, bi, ei, si].join('|'); }
+function mediaKey(day, bi, ei) { return [day, bi, ei].join('-'); }
+function saveMedia() { return LS.set('cell-media', mediaStore); }
+function saveLog() { return LS.set('cell-log', setLog); }
+
+function updateOnline() { document.getElementById('offline-badge').style.display = navigator.onLine ? 'none' : 'block'; }
+window.addEventListener('online', updateOnline); window.addEventListener('offline', updateOnline); updateOnline();
+
+const lightbox = document.getElementById('lightbox');
+const lbContent = document.getElementById('lightbox-content');
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  const v = lbContent.querySelector('video'); if (v) { v.pause(); v.src = ''; }
+  lbContent.innerHTML = '';
+}
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+function openLightbox(m) {
+  lbContent.innerHTML = '';
+  const el = document.createElement(m.type === 'image' ? 'img' : 'video');
+  el.src = m.dataUrl;
+  if (m.type !== 'image') { el.controls = true; el.autoplay = true; el.playsInline = true; }
+  lbContent.appendChild(el);
+  lightbox.classList.add('open');
+}
+
+function renderMedia(day, bi, ei, container) {
+  const key = mediaKey(day, bi, ei);
+  const items = mediaStore[key] || [];
+  container.innerHTML = '';
+  const label = document.createElement('div');
+  label.className = 'media-label'; label.textContent = 'Form check media';
+  container.appendChild(label);
+  if (items.length) {
+    const grid = document.createElement('div'); grid.className = 'media-grid';
+    items.forEach((m, idx) => {
+      const wrap = document.createElement('div'); wrap.className = 'media-thumb-wrap';
+      const el = document.createElement(m.type === 'image' ? 'img' : 'video');
+      el.src = m.dataUrl;
+      if (m.type !== 'image') { el.muted = true; el.playsInline = true; }
+      el.addEventListener('click', () => openLightbox(m));
+      wrap.appendChild(el);
+      const del = document.createElement('div'); del.className = 'media-del-btn'; del.textContent = '×';
+      del.addEventListener('click', e => {
+        e.stopPropagation();
+        mediaStore[key].splice(idx, 1);
+        if (!mediaStore[key].length) delete mediaStore[key];
+        saveMedia(); renderMedia(day, bi, ei, container);
+      });
+      wrap.appendChild(del);
+      grid.appendChild(wrap);
+    });
+    container.appendChild(grid);
+  }
+  const add = document.createElement('label'); add.className = 'media-add-btn';
+  add.innerHTML = '<span style="font-size:18px">📎</span> Attach image or short clip';
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*,video/*'; input.multiple = true; input.className = 'media-file-input';
+  input.addEventListener('change', e => {
+    Array.from(e.target.files).forEach(file => {
+      if (file.size > 3 * 1024 * 1024) { alert(file.name + ' is over 3 MB. Use a shorter clip or a photo.'); return; }
+      const r = new FileReader();
+      r.onload = ev => {
+        if (!mediaStore[key]) mediaStore[key] = [];
+        mediaStore[key].push({ type: file.type.startsWith('video') ? 'video' : 'image', dataUrl: ev.target.result, name: file.name });
+        if (!saveMedia()) mediaStore[key].pop();
+        renderMedia(day, bi, ei, container);
+      };
+      r.readAsDataURL(file);
+    });
+    input.value = '';
+  });
+  add.appendChild(input); container.appendChild(add);
+}
+
+function buildSetInputs(ex, day, bi, ei) {
+  const n = setsFor(ex, currentWeek);
+  const timed = ex.unit === 's';
+  const wrap = document.createElement('div'); wrap.className = 'set-grid';
+  const head = document.createElement('div'); head.className = 'set-head';
+  head.innerHTML = '<span>Set</span><span>Added kg</span><span>' + (timed ? 'Seconds' : 'Reps') + '</span>';
+  wrap.appendChild(head);
+  for (let s = 0; s < n; s++) {
+    const row = document.createElement('div'); row.className = 'set-row';
+    const num = document.createElement('div'); num.className = 'set-num'; num.textContent = (s + 1);
+    row.appendChild(num);
+    ['w', 'r'].forEach(f => {
+      const inp = document.createElement('input');
+      inp.className = 'set-input'; inp.type = 'number'; inp.inputMode = 'decimal'; inp.min = '0'; inp.step = f === 'w' ? '0.5' : '1';
+      const k = logKey(currentWeek, day, bi, ei, s);
+      const pk = logKey(currentWeek - 1, day, bi, ei, s);
+      inp.value = (setLog[k] && setLog[k][f] !== undefined) ? setLog[k][f] : '';
+      inp.placeholder = (setLog[pk] && setLog[pk][f] !== undefined && setLog[pk][f] !== '') ? 'last ' + setLog[pk][f] : (f === 'w' ? '0' : (timed ? 'sec' : 'reps'));
+      inp.addEventListener('input', () => {
+        if (!setLog[k]) setLog[k] = {};
+        setLog[k][f] = inp.value;
+        saveLog();
+      });
+      row.appendChild(inp);
+    });
+    wrap.appendChild(row);
+  }
+  return wrap;
+}
+
+function buildCard(ex, day, bi, ei) {
+  const cfg = weekCfg(currentWeek);
+  const key = mediaKey(day, bi, ei);
+  const card = document.createElement('div');
+  card.className = 'exercise-card' + (mediaStore[key] && mediaStore[key].length ? ' has-media' : '');
+  const id = day + '-' + bi + '-' + ei;
+  if (openCards.has(id)) card.classList.add('open');
+  const header = document.createElement('div'); header.className = 'exercise-header';
+  header.innerHTML = '<div class="exercise-name">' + String(ei + 1).padStart(2, '0') + '. ' + ex.name + '</div><div class="exercise-expand">⌄</div>';
+  card.appendChild(header);
+  const meta = document.createElement('div'); meta.className = 'exercise-meta';
+  const reps = ex.unit === 's' ? ex.reps + ' s' : ex.reps;
+  const pills = [['Sets', setsFor(ex, currentWeek)], ['Reps', reps], ['Tempo', ex.tempo], ['Rest', ex.rest], ['Effort', ex.effort]];
+  meta.innerHTML = pills.filter(p => p[1] && p[1] !== '-').map(p => '<div class="meta-pill"><span>' + p[0] + '</span> ' + p[1] + '</div>').join('');
+  card.appendChild(meta);
+  const body = document.createElement('div'); body.className = 'exercise-body';
+  let html = '';
+  if (ex.cue) html += '<div class="cue-box"><div class="cue-label">🎯 HOW TO</div>' + ex.cue + '</div>';
+  if (ex.progression) html += '<span class="extra-tag">📈 ' + ex.progression + '</span>';
+  if (ex.priority) html += '<span class="tag-pri">PRIORITY</span>';
+  if (ex.failure) html += '<span class="tag-fail">' + (cfg.failure ? 'LAST SET: TECHNICAL FAILURE ALLOWED' : 'NO FAILURE THIS WEEK: STAY AT ' + cfg.rir.toUpperCase()) + '</span>';
+  body.innerHTML = html;
+  body.appendChild(buildSetInputs(ex, day, bi, ei));
+  const media = document.createElement('div'); media.className = 'media-section'; body.appendChild(media);
+  card.appendChild(body);
+  if (card.classList.contains('open')) renderMedia(day, bi, ei, media);
+  header.addEventListener('click', () => {
+    const open = card.classList.toggle('open');
+    if (open) { openCards.add(id); renderMedia(day, bi, ei, media); } else openCards.delete(id);
+  });
+  return card;
+}
+
+function buildDay(day) {
+  const cfg = weekCfg(currentWeek);
+  const page = document.getElementById('page-' + day.id);
+  page.innerHTML = '';
+  const hero = document.createElement('div'); hero.className = 'hero-card';
+  hero.style.background = 'linear-gradient(135deg,' + day.colour + '22,' + day.colour + '11)';
+  hero.style.border = '1px solid ' + day.colour + '44'; hero.style.color = day.colour;
+  hero.innerHTML = '<div class="hero-day">' + day.emoji + ' ' + day.name + ' · WEEK ' + currentWeek + ' · ' + cfg.label.toUpperCase() + '</div>' +
+    '<div class="hero-focus" style="color:#fff">' + day.focus + '</div>' +
+    (day.priority ? '<div class="hero-priority" style="color:' + day.colour + '">⚡ ' + day.priority + '</div>' : '') +
+    '<div class="hero-instructions">' + day.instructions + '<br><br><strong>This week:</strong> ' + cfg.note + ' Effort: ' + cfg.rir + '.</div>';
+  page.appendChild(hero);
+  const wl = document.createElement('div'); wl.className = 'section-label'; wl.textContent = '🔥 Warm-up · 5 minutes'; page.appendChild(wl);
+  const wu = document.createElement('div'); wu.className = 'warmup-list';
+  day.warmup.forEach(w => { wu.innerHTML += '<div class="warmup-item"><span class="warmup-name">' + w.name + '</span><span class="warmup-detail">' + w.detail + '</span></div>'; });
+  page.appendChild(wu);
+  day.blocks.forEach((b, bi) => {
+    const bh = document.createElement('div'); bh.className = 'block-header'; bh.textContent = b.title; page.appendChild(bh);
+    b.exercises.forEach((ex, ei) => page.appendChild(buildCard(ex, day.id, bi, ei)));
+  });
+  const rl = document.createElement('div'); rl.className = 'section-label'; rl.style.marginTop = '24px'; rl.textContent = '🧘 Recovery'; page.appendChild(rl);
+  const rc = document.createElement('div'); rc.className = 'recovery-list';
+  day.recovery.forEach(r => { rc.innerHTML += '<div class="recovery-item">✦ ' + r + '</div>'; });
+  page.appendChild(rc);
+}
+
+function countSets(w) {
+  let t = 0;
+  PROGRAMME.days.forEach(d => d.blocks.forEach(b => b.exercises.forEach(e => { t += setsFor(e, w); })));
+  return t;
+}
+
+function buildOverview() {
+  const o = PROGRAMME.overview, page = document.getElementById('page-overview');
+  const rows = [['Duration', o.duration], ['Equipment', o.location], ['Sessions', o.sessions], ['Session length', o.sessionLength], ['Goals', o.goals], ['Other days', o.restDays]];
+  const sched = PROGRAMME.days.map(d => '<div class="overview-row" style="background:var(--bat-card);border:1px solid ' + d.colour + '33;border-radius:12px;cursor:pointer;margin-bottom:8px" onclick="navigateTo(\'' + d.id + '\')"><span style="font-size:20px">' + d.emoji + '</span><div><div style="font-size:13px;font-weight:800;color:#fff">' + d.name + '</div><div style="font-size:11px;color:' + d.colour + ';font-weight:700">' + d.focus + '</div></div><span style="margin-left:auto;color:var(--bat-muted);font-size:18px">›</span></div>').join('');
+  const wk = PROGRAMME.weeks.map(c => '<tr' + (c.w === currentWeek ? ' style="background:rgba(245,197,24,0.08)"' : '') + '><td>' + c.w + '</td><td>' + c.label + '</td><td>' + countSets(c.w) + '</td><td>' + c.rir + '</td><td>' + (c.failure ? 'Yes (marked)' : 'No') + '</td></tr>').join('');
+  const rules = PROGRAMME.rules.map(r => '<div class="overview-card" style="margin-bottom:10px"><div style="padding:14px 16px"><div class="nutrition-concern">' + r.title + '</div><div class="nutrition-sol">' + r.text + '</div></div></div>').join('');
+  page.innerHTML =
+    '<div class="warn-box"><strong>Before you start:</strong> get clearance from your clinician or physio for resistance training with your neck and spine history. Stop and seek advice for new arm pain, numbness, tingling, weakness, hand clumsiness or balance changes.</div>' +
+    '<div style="background:linear-gradient(135deg,#1a1200,#0f0d00);border:1px solid rgba(245,197,24,0.3);border-radius:16px;padding:20px;margin-bottom:16px;text-align:center"><div style="font-size:40px;margin-bottom:8px">🦇</div><div style="font-size:20px;font-weight:900;color:#fff">' + o.name + '</div><div style="font-size:12px;color:var(--bat-muted);margin-top:8px;line-height:1.5">Prison-style principles: leverage progressions, tempo, frequent practice and recovery. Adapted for lean gains and a protected neck and spine.</div></div>' +
+    '<div class="overview-card"><div class="overview-card-header">Programme details</div>' + rows.map(r => '<div class="overview-row"><span class="overview-key">' + r[0] + '</span><span class="overview-val">' + r[1] + '</span></div>').join('') + '</div>' +
+    '<div class="section-label">Week schedule</div>' + sched +
+    '<div class="overview-card" style="margin-top:12px"><div class="overview-card-header">12-week plan (sets a week)</div><table class="prog-table"><thead><tr><th>Wk</th><th>Phase</th><th>Sets</th><th>Effort</th><th>Failure</th></tr></thead><tbody>' + wk + '</tbody></table></div>' +
+    '<div class="section-label">Rules</div>' + rules +
+    '<div class="section-label">Data</div>' +
+    '<button class="btn" id="export-btn">Export training log (JSON)</button>' +
+    '<button class="btn danger" id="reset-log-btn">Reset training log</button>' +
+    '<button class="btn danger" id="reset-media-btn">Delete attached media</button>';
+  document.getElementById('export-btn').onclick = () => {
+    const blob = new Blob([JSON.stringify(setLog, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cell-training-log.json'; a.click();
+  };
+  document.getElementById('reset-log-btn').onclick = () => { if (confirm('Delete all logged weights and reps?')) { setLog = {}; saveLog(); buildAll(); } };
+  document.getElementById('reset-media-btn').onclick = () => { if (confirm('Delete all attached photos and clips?')) { mediaStore = {}; saveMedia(); buildAll(); } };
+}
+
+function buildNutrition() {
+  const icons = { Protein: '🥩', Calories: '🔥', Cardio: '🚶', 'Power bowl': '🍛', 'Overnight oats': '🥣', Hydration: '💧', Sleep: '😴', Monitoring: '📏' };
+  document.getElementById('page-nutrition').innerHTML =
+    '<div style="background:linear-gradient(135deg,#0a1a0a,#061206);border:1px solid rgba(46,196,182,0.25);border-radius:16px;padding:18px;margin-bottom:20px;text-align:center"><div style="font-size:36px;margin-bottom:6px">🍗</div><div style="font-size:17px;font-weight:900;color:#fff">Nutrition for lean gains</div><div style="font-size:12px;color:var(--bat-muted);margin-top:4px">Plant-based, hotel-compatible</div></div>' +
+    PROGRAMME.nutrition.map(n => '<div class="overview-card" style="margin-bottom:10px"><div style="padding:14px 16px;display:flex;align-items:flex-start;gap:12px"><span class="nutrition-icon">' + (icons[n.concern] || '🍽️') + '</span><div><div class="nutrition-concern">' + n.concern + '</div><div class="nutrition-sol">' + n.solution + '</div></div></div></div>').join('');
+}
+
+function buildNav() {
+  const tabs = [['overview', 'Overview', '📋']].concat(PROGRAMME.days.map(d => [d.id, d.name.slice(0, 3), d.short + ' ' + d.emoji])).concat([['nutrition', 'Daily', 'Nutrition 🍗']]);
+  const nav = document.getElementById('nav'), main = document.getElementById('main');
+  nav.innerHTML = ''; main.innerHTML = '';
+  tabs.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'nav-tab' + (i === 0 ? ' active' : ''); b.dataset.page = t[0];
+    b.innerHTML = '<span class="tab-day">' + t[1] + '</span>' + t[2];
+    b.addEventListener('click', () => navigateTo(t[0]));
+    nav.appendChild(b);
+    const p = document.createElement('div'); p.className = 'page' + (i === 0 ? ' active' : ''); p.id = 'page-' + t[0]; main.appendChild(p);
+  });
+}
+
+function navigateTo(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tab = document.querySelector('.nav-tab[data-page="' + id + '"]');
+  if (tab) { tab.classList.add('active'); tab.scrollIntoView({ inline: 'center', behavior: 'smooth' }); }
+  document.getElementById('main').scrollTop = 0;
+}
+
+function buildAll() {
+  buildOverview();
+  PROGRAMME.days.forEach(buildDay);
+  buildNutrition();
+  document.getElementById('week-toggle-btn').textContent = 'Week ' + currentWeek;
+}
+
+const weekModal = document.getElementById('week-modal');
+function buildWeekList() {
+  const list = document.getElementById('week-list'); list.innerHTML = '';
+  PROGRAMME.weeks.forEach(c => {
+    const b = document.createElement('div'); b.className = 'week-btn' + (c.w === currentWeek ? ' selected' : '');
+    b.innerHTML = '<div><div class="week-btn-label">Week ' + c.w + ' · ' + c.label + '</div><div class="week-btn-desc">' + c.rir + ' · ' + (c.failure ? 'failure sets allowed' : 'no failure') + '</div></div><span class="week-check">' + (c.w === currentWeek ? '✓' : '') + '</span>';
+    b.addEventListener('click', () => {
+      currentWeek = c.w; localStorage.setItem('cell-week', c.w);
+      weekModal.classList.remove('open'); buildWeekList(); buildAll();
+    });
+    list.appendChild(b);
+  });
+}
+document.getElementById('week-toggle-btn').addEventListener('click', () => { buildWeekList(); weekModal.classList.add('open'); });
+document.getElementById('week-modal-cancel').addEventListener('click', () => weekModal.classList.remove('open'));
+weekModal.addEventListener('click', e => { if (e.target === weekModal) weekModal.classList.remove('open'); });
+
+buildNav(); buildAll();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW failed', err)));
+}
+</script>
+</body>
+</html>
